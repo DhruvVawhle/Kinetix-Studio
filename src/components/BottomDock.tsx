@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Camera,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   ExternalLink,
   Frame,
@@ -121,6 +123,38 @@ export const BottomDock: React.FC<BottomDockProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [advancedPaletteOpen, setAdvancedPaletteOpen] = useState(false);
+  const panelStripRef = useRef<HTMLDivElement | null>(null);
+  const [panelCanScrollLeft, setPanelCanScrollLeft] = useState(false);
+  const [panelCanScrollRight, setPanelCanScrollRight] = useState(false);
+
+  const updatePanelScrollState = useCallback(() => {
+    const el = panelStripRef.current;
+    if (!el) return;
+    setPanelCanScrollLeft(el.scrollLeft > 4);
+    setPanelCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    if (collapsed || activeTab !== 'customize') return;
+    updatePanelScrollState();
+    const el = panelStripRef.current;
+    const ro =
+      el && typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => updatePanelScrollState())
+        : null;
+    if (el && ro) ro.observe(el);
+    window.addEventListener('resize', updatePanelScrollState);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', updatePanelScrollState);
+    };
+  }, [collapsed, activeTab, updatePanelScrollState]);
+
+  const scrollPanelStrip = (dir: -1 | 1) => {
+    const el = panelStripRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * 180, behavior: 'smooth' });
+  };
 
   const activePanelMeta =
     SNEAKER_PANELS.find((p) => p.id === selectedPanel) ?? SNEAKER_PANELS[0];
@@ -135,7 +169,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
 
   return (
     <div
-      className={`fixed bottom-[max(0.65rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-20 w-[min(1020px,calc(100vw-1rem))] sm:w-[min(1020px,95vw)] transition-transform duration-300 ease-out pointer-events-none ${
+      className={`fixed bottom-[max(0.65rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-20 w-[min(1140px,calc(100vw-1rem))] sm:w-[min(1140px,96vw)] transition-transform duration-300 ease-out pointer-events-none ${
         collapsed ? 'translate-y-[calc(100%+20px)]' : 'translate-y-0'
       }`}
     >
@@ -185,15 +219,15 @@ export const BottomDock: React.FC<BottomDockProps> = ({
 
       {/* Main Dock Container */}
       <div className="pointer-events-auto bg-[#16181c]/95 border border-white/10 rounded-xl shadow-2xl overflow-hidden">
-        {/* Top Dock Bar: Two tidy rows on mobile, single row on tablet/desktop (lg+) */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 px-3 sm:px-3.5 py-2 border-b border-white/8">
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            {/* Mode Tabs */}
-            <div className="flex items-center gap-0.5 sm:gap-1 bg-[#1e2127] p-0.5 rounded-lg border border-white/6 min-w-0">
+        {/* Top Dock Bar: Two tidy rows below xl, single spacious row on xl+ */}
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2 px-3 sm:px-3.5 py-2 border-b border-white/8">
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+            {/* Mode Tabs (shrink-0 prevents Stage label clipping on any viewport) */}
+            <div className="flex items-center gap-0.5 sm:gap-1 bg-[#1e2127] p-0.5 rounded-lg border border-white/6 shrink-0">
               <button
                 type="button"
                 onClick={() => onSelectTab('customize')}
-                className={`flex items-center justify-center gap-1.5 min-h-[36px] sm:min-h-[30px] px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`flex items-center justify-center gap-1 sm:gap-1.5 min-h-[34px] sm:min-h-[30px] px-2 sm:px-2.5 py-1.5 rounded-md text-[11px] sm:text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === 'customize'
                     ? 'bg-[#2a2e36] text-[#f4f4f0]'
                     : 'text-[#8e95a2] hover:text-[#f4f4f0]'
@@ -205,7 +239,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectTab('colorways')}
-                className={`flex items-center justify-center gap-1.5 min-h-[36px] sm:min-h-[30px] px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`flex items-center justify-center gap-1 sm:gap-1.5 min-h-[34px] sm:min-h-[30px] px-2 sm:px-2.5 py-1.5 rounded-md text-[11px] sm:text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === 'colorways'
                     ? 'bg-[#2a2e36] text-[#f4f4f0]'
                     : 'text-[#8e95a2] hover:text-[#f4f4f0]'
@@ -217,7 +251,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectTab('studio')}
-                className={`flex items-center justify-center gap-1.5 min-h-[36px] sm:min-h-[30px] px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`flex items-center justify-center gap-1 sm:gap-1.5 min-h-[34px] sm:min-h-[30px] px-2 sm:px-2.5 py-1.5 rounded-md text-[11px] sm:text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === 'studio'
                     ? 'bg-[#2a2e36] text-[#f4f4f0]'
                     : 'text-[#8e95a2] hover:text-[#f4f4f0]'
@@ -228,8 +262,8 @@ export const BottomDock: React.FC<BottomDockProps> = ({
               </button>
             </div>
 
-            {/* Mobile/Tablet Quick Backdrop, HDRI & Turntable Shortcuts */}
-            <div className="flex lg:hidden items-center gap-1.5 shrink-0">
+            {/* Mobile/Tablet/Compact Laptop Quick Backdrop, HDRI & Turntable Shortcuts */}
+            <div className="flex xl:hidden items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() =>
@@ -245,7 +279,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                     ? 'Switch to Concrete Loft'
                     : 'Switch to Solid Studio'
                 }
-                className={`hidden sm:flex items-center justify-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`hidden sm:flex items-center justify-center gap-1.5 min-h-[34px] sm:min-h-[30px] px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   stageEnvironment === 'solid'
                     ? 'bg-[#d97706]/15 border-[#d97706]/60 text-[#f4f4f0]'
                     : 'bg-[#1e2127] border-white/8 text-[#9aa1ad] hover:text-[#f4f4f0]'
@@ -262,7 +296,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                 onClick={onToggleHdri}
                 aria-label={hdriEnabled ? 'Disable HDRI environment reflections' : 'Enable HDRI environment reflections'}
                 title={hdriEnabled ? 'Disable HDRI environment reflections' : 'Enable HDRI environment reflections'}
-                className={`flex items-center justify-center gap-1.5 min-h-[36px] min-w-[36px] px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`flex items-center justify-center gap-1.5 min-h-[34px] min-w-[34px] sm:min-h-[30px] px-2 sm:px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   hdriEnabled
                     ? 'bg-[#d97706]/15 border-[#d97706]/60 text-[#f4f4f0]'
                     : 'bg-[#1e2127] border-white/8 text-[#9aa1ad] hover:text-[#f4f4f0]'
@@ -276,7 +310,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                 type="button"
                 onClick={onToggleTurntable}
                 aria-label={turntableActive ? 'Pause turntable' : 'Start turntable'}
-                className={`flex items-center justify-center gap-1.5 min-h-[36px] min-w-[36px] px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`flex items-center justify-center gap-1.5 min-h-[34px] min-w-[34px] sm:min-h-[30px] px-2 sm:px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   turntableActive
                     ? 'bg-[#d97706]/15 border-[#d97706]/60 text-[#f4f4f0]'
                     : 'bg-[#1e2127] border-white/8 text-[#9aa1ad] hover:text-[#f4f4f0]'
@@ -296,7 +330,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
           <div
             role="group"
             aria-label="Shoe silhouette model"
-            className="grid grid-cols-4 lg:flex items-center gap-1 bg-[#1e2127] p-0.5 rounded-lg border border-white/6 shrink-0"
+            className="grid grid-cols-4 xl:flex items-center gap-1 bg-[#1e2127] p-0.5 rounded-lg border border-white/6 shrink-0"
           >
             {SHOE_SILHOUETTES.map((sil) => {
               const isSelected = config.silhouette === sil.id;
@@ -306,7 +340,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                   type="button"
                   title={sil.tagline}
                   onClick={() => onChangeSilhouette(sil.id)}
-                  className={`min-h-[34px] lg:min-h-[30px] px-2 lg:px-2.5 py-1.5 rounded-md text-[11px] sm:text-xs font-medium transition-colors whitespace-nowrap truncate cursor-pointer ${
+                  className={`min-h-[34px] xl:min-h-[30px] px-2 xl:px-2.5 py-1.5 rounded-md text-[11px] sm:text-xs font-medium transition-colors whitespace-nowrap truncate cursor-pointer ${
                     isSelected
                       ? 'bg-[#d97706] text-[#16181c] font-semibold'
                       : 'text-[#9aa1ad] hover:text-[#f4f4f0]'
@@ -319,7 +353,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
           </div>
 
           {/* Desktop Quick Inline Backdrop, HDRI, Turntable & Explode Shortcuts */}
-          <div className="hidden lg:flex items-center gap-1.5 shrink-0">
+          <div className="hidden xl:flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() =>
@@ -392,33 +426,61 @@ export const BottomDock: React.FC<BottomDockProps> = ({
         </div>
 
         {/* Tab Body (scroll-bounded on short viewports so 3D sneaker stays visible above) */}
-        <div className="px-3 sm:px-3.5 py-2.5 max-h-[42dvh] sm:max-h-[46dvh] lg:max-h-none overflow-y-auto overscroll-contain">
+        <div className="px-3 sm:px-3.5 py-2.5 max-h-[44dvh] sm:max-h-[48dvh] xl:max-h-none overflow-y-auto overscroll-contain">
           {activeTab === 'customize' && (
             <div className="flex flex-col gap-2">
-              {/* Row 1: Scrollable Panel Strip */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 touch-pan-x">
-                {SNEAKER_PANELS.map((panel) => {
-                  const cfg = config.panels[panel.id];
-                  const isActive = panel.id === selectedPanel;
-                  return (
-                    <button
-                      key={panel.id}
-                      type="button"
-                      onClick={() => onSelectPanel(panel.id)}
-                      className={`flex items-center gap-2 min-h-[36px] sm:min-h-[32px] px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        isActive
-                          ? 'bg-[#2a2e36] border-[#d97706] text-[#f4f4f0]'
-                          : 'bg-[#1b1e24] border-white/8 text-[#9aa1ad] hover:text-[#f4f4f0] hover:border-white/20'
-                      }`}
-                    >
-                      <span
-                        className="w-2.5 h-2.5 rounded-sm border border-white/25 shrink-0"
-                        style={{ backgroundColor: cfg.color }}
-                      />
-                      <span>{panel.label}</span>
-                    </button>
-                  );
-                })}
+              {/* Row 1: Full wrapped grid on md+ (zero clipping), scrollable with chevrons on mobile */}
+              <div className="relative flex items-center gap-1">
+                {panelCanScrollLeft && (
+                  <button
+                    type="button"
+                    onClick={() => scrollPanelStrip(-1)}
+                    aria-label="Scroll panels left"
+                    className="md:hidden flex items-center justify-center w-8 h-9 rounded-md bg-[#1e2127] border border-white/10 text-[#c8ccd4] hover:text-[#f4f4f0] shrink-0 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                )}
+
+                <div
+                  ref={panelStripRef}
+                  onScroll={updatePanelScrollState}
+                  className="flex md:flex-wrap items-center gap-1.5 overflow-x-auto md:overflow-visible no-scrollbar touch-pan-x flex-1 min-w-0"
+                >
+                  {SNEAKER_PANELS.map((panel) => {
+                    const cfg = config.panels[panel.id];
+                    const isActive = panel.id === selectedPanel;
+                    return (
+                      <button
+                        key={panel.id}
+                        type="button"
+                        onClick={() => onSelectPanel(panel.id)}
+                        className={`flex items-center gap-2 min-h-[36px] sm:min-h-[31px] px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          isActive
+                            ? 'bg-[#2a2e36] border-[#d97706] text-[#f4f4f0]'
+                            : 'bg-[#1b1e24] border-white/8 text-[#9aa1ad] hover:text-[#f4f4f0] hover:border-white/20'
+                        }`}
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-sm border border-white/25 shrink-0"
+                          style={{ backgroundColor: cfg.color }}
+                        />
+                        <span>{panel.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {panelCanScrollRight && (
+                  <button
+                    type="button"
+                    onClick={() => scrollPanelStrip(1)}
+                    aria-label="Scroll panels right"
+                    className="md:hidden flex items-center justify-center w-8 h-9 rounded-md bg-[#1e2127] border border-white/10 text-[#c8ccd4] hover:text-[#f4f4f0] shrink-0 cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
               {/* Row 2: Active Panel Material Finishes */}
@@ -614,9 +676,9 @@ export const BottomDock: React.FC<BottomDockProps> = ({
           )}
 
           {activeTab === 'studio' && (
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 lg:gap-3">
+            <div className="flex flex-col gap-2.5">
               {/* Camera Orbit Presets */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] text-[#7a808a] mr-1 whitespace-nowrap shrink-0">
                   Camera
                 </span>
@@ -639,8 +701,8 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                 })}
               </div>
 
-              {/* Turntable Speed, HDRI & Exploded Inspection */}
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-white/6">
+              {/* Turntable Speed, Stage Backdrop, HDRI & Exploded Inspection */}
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-2 border-t border-white/6">
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
