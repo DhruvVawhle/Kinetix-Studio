@@ -1,0 +1,6 @@
+{
+  "name": "Atelier V01 — 3D Sneaker Studio",
+  "description": "Interactive 3D custom low-top court sneaker configurator with studio PBR lighting, damped camera presets, per-panel materials, exploded inspection, and turntable showcase mode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
